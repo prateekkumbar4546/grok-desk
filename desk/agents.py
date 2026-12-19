@@ -33,10 +33,10 @@ def news_agent(ticker, ind, headlines=None):
 
 
 def scout_agent(ticker, ind):
-    """Scout: unusual volume. The reel's example was ~3.4x normal volume."""
+    """Scout: unusual volume versus the 20-day average."""
     vr = ind["vol_ratio"]
     if vr >= 3.0:
-        return _msg("Scout", 1, 2, f"Volume is {vr}x the 20-day average — unusual activity, the reel's kind of flag.")
+        return _msg("Scout", 1, 2, f"Volume is {vr}x the 20-day average — unusual activity worth investigating.")
     if vr >= 1.5:
         return _msg("Scout", 1, 1, f"Volume is {vr}x average — elevated, worth watching.")
     if vr <= 0.6:
