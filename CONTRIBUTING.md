@@ -6,9 +6,13 @@ boundary is the project, not a limitation to remove.
 ## Quick start
 
 ```bash
+pip install -r requirements.txt
+python3 examples/demo.py
 python3 tests/test_desk.py
 python3 run.py --tickers AAPL,MSFT --capital 10000 --demo
 ```
+
+Please also read the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 The demo run uses reproducible demo data and needs no API key. Real
 runs use Yahoo Finance daily prices (free, no key; Stooq as backup).
