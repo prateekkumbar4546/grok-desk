@@ -34,6 +34,33 @@ def test_skeptic_veto_forces_skip():
     assert chief["decision"] == "SKIP"
 
 
+def test_chief_skips_when_charts_is_bearish_despite_bullish_scout():
+    ind = dict(IND, last=120.0, sma20=140.0, sma50=150.0)
+    scout = agents.scout_agent("X", ind)
+    charts = agents.charts_agent("X", ind)
+    assert scout["signal"] == 1
+    assert charts["signal"] == -1
+    msgs = [
+        agents.news_agent("X", ind, None),
+        scout,
+        charts,
+        agents.sentiment_agent("X", ind),
+        agents.skeptic_agent("X", ind, {"positions": 0, "day_loss_pct": 0}),
+    ]
+    chief = agents.chief_agent("X", ind, msgs, 10000)
+    assert chief["decision"] == "SKIP"
+    assert "Charts is bearish" in chief["reasoning"]
+
+    neutral_charts = agents.charts_agent("X", dict(ind, last=135.0, sma20=140.0, sma50=130.0))
+    assert neutral_charts["signal"] == 0
+    control = agents.chief_agent(
+        "X", ind,
+        [neutral_charts if m["agent"] == "Charts" else m for m in msgs],
+        10000,
+    )
+    assert control["decision"] == "BUY (paper)"
+
+
 def test_chief_sizes_position_by_1pct_risk_and_25pct_cap():
     msgs = [agents.news_agent("X", IND, None), agents.scout_agent("X", IND),
             agents.charts_agent("X", IND), agents.sentiment_agent("X", IND),
