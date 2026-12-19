@@ -59,6 +59,7 @@ def test_chief_skips_when_charts_is_bearish_despite_bullish_scout():
         10000,
     )
     assert control["decision"] == "BUY (paper)"
+    assert control["shares"] > 0
 
 
 def test_chief_sizes_position_by_1pct_risk_and_25pct_cap():
