@@ -1,7 +1,7 @@
 """The six desk agents. Rule-based and explainable on purpose.
 
 No agent invents news, prices, or profits. Every signal carries its
-reasoning so the Chief's decision — and the Skeptic's veto — can be audited.
+reasoning so the Chief's decision, and the Skeptic's veto, can be audited.
 Signals: +1 bullish, 0 neutral, -1 bearish / veto.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ def _msg(agent, signal, score, reasoning):
 def news_agent(ticker, ind, headlines=None):
     """News: only scores headlines the user actually supplies.
 
-    Without supplied headlines it stays neutral and says so — it never
+    Without supplied headlines it stays neutral and says so, it never
     fabricates a catalyst. Headlines format: list of {text, source}.
     """
     if not headlines:
@@ -36,12 +36,12 @@ def scout_agent(ticker, ind):
     """Scout: unusual volume versus the 20-day average."""
     vr = ind["vol_ratio"]
     if vr >= 3.0:
-        return _msg("Scout", 1, 2, f"Volume is {vr}x the 20-day average — unusual activity worth investigating.")
+        return _msg("Scout", 1, 2, f"Volume is {vr}x the 20-day average, unusual activity worth investigating.")
     if vr >= 1.5:
-        return _msg("Scout", 1, 1, f"Volume is {vr}x average — elevated, worth watching.")
+        return _msg("Scout", 1, 1, f"Volume is {vr}x average, elevated, worth watching.")
     if vr <= 0.6:
-        return _msg("Scout", -1, -1, f"Volume is only {vr}x average — thin interest, easy to get trapped.")
-    return _msg("Scout", 0, 0, f"Volume is {vr}x average — normal, no unusual-activity signal.")
+        return _msg("Scout", -1, -1, f"Volume is only {vr}x average, thin interest, easy to get trapped.")
+    return _msg("Scout", 0, 0, f"Volume is {vr}x average, normal, no unusual-activity signal.")
 
 
 def charts_agent(ticker, ind):
@@ -58,7 +58,7 @@ def charts_agent(ticker, ind):
 
 
 def sentiment_agent(ticker, ind):
-    """Sentiment: PROXY only — 5-day momentum. Labelled as such.
+    """Sentiment: PROXY only, 5-day momentum. Labelled as such.
 
     This build does not scrape social media or claim to read crowd mood.
     """
@@ -78,15 +78,15 @@ def skeptic_agent(ticker, ind, portfolio):
     """
     reasons = []
     if ind["rsi14"] >= 75:
-        reasons.append(f"RSI {ind['rsi14']} is overbought — chasing highs.")
+        reasons.append(f"RSI {ind['rsi14']} is overbought, chasing highs.")
     if portfolio.get("day_loss_pct", 0) >= 2.0:
         reasons.append(f"Paper day loss {portfolio['day_loss_pct']}% already at the 2% halt limit.")
     if portfolio.get("positions", 0) >= 3:
-        reasons.append("Already holding 3 paper positions — concentration limit.")
+        reasons.append("Already holding 3 paper positions, concentration limit.")
     if reasons:
         return _msg("Skeptic", -1, -99, "VETO: " + " ".join(reasons))
     return _msg("Skeptic", 0, 0,
-                "No veto trigger fired (RSI, loss limit, concentration all OK) — but that is not an endorsement; the other agents still have to make the case.")
+                "No veto trigger fired (RSI, loss limit, concentration all OK), but that is not an endorsement; the other agents still have to make the case.")
 
 
 def chief_agent(ticker, ind, messages, capital):

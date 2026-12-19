@@ -1,4 +1,4 @@
-# Grok Desk — paper-only multi-agent trading desk
+# Grok Desk: paper-only multi-agent trading desk
 
 Most "AI trading bot" demos hide the reasoning, cherry-pick a winning
 window, and quietly assume live execution. Grok Desk does the opposite:
@@ -46,23 +46,23 @@ demo data (seeded per ticker, identical on every run), **not** real
 market prices:
 
 ```text
-PAPER ONLY — no real money, no broker orders
+PAPER ONLY, no real money, no broker orders
 Starting paper capital: $10,000.00
 
 AAPL (data: demo) last $355.88  RSI 86.8  volume 1.5x  5d +10.14%
   News (+0): No verified headlines supplied for this run, so no news signal. A price move without a news catalyst is weaker, not stronger.
-  Scout (+1): Volume is 1.5x average — elevated, worth watching.
+  Scout (+1): Volume is 1.5x average, elevated, worth watching.
   Charts (+0): Mixed trend: price $355.88, SMA20 $280.76, SMA50 $261.83, RSI 86.8. No clean entry.
   Sentiment (+1): Momentum proxy strong: +10.14% over 5 days.
-  Skeptic (-1): VETO: RSI 86.8 is overbought — chasing highs.
+  Skeptic (-1): VETO: RSI 86.8 is overbought, chasing highs.
   Chief -> SKIP: Skeptic veto overrides the floor. Decision: SKIP.
 
 MSFT (data: demo) last $198.06  RSI 51.2  volume 1.11x  5d +14.06%
   News (+0): No verified headlines supplied for this run, so no news signal. A price move without a news catalyst is weaker, not stronger.
-  Scout (+0): Volume is 1.11x average — normal, no unusual-activity signal.
+  Scout (+0): Volume is 1.11x average, normal, no unusual-activity signal.
   Charts (+1): Uptrend: $198.06 above SMA20 $193.76 above SMA50 $172.1, RSI 51.2 (not overbought). Entry zone near $198.06.
   Sentiment (+1): Momentum proxy strong: +14.06% over 5 days.
-  Skeptic (+0): No veto trigger fired (RSI, loss limit, concentration all OK) — but that is not an endorsement; the other agents still have to make the case.
+  Skeptic (+0): No veto trigger fired (RSI, loss limit, concentration all OK), but that is not an endorsement; the other agents still have to make the case.
   Chief -> BUY (paper): Weighted floor score 3 >= 3, no veto, trend not bearish. Paper BUY 10 shares.
     paper stop $188.16, target $217.87, shares 10
 
@@ -102,18 +102,18 @@ after the fact.
 Backtest run on 2026-11-04, evaluated window 2026-07-16 to
 2026-11-04, with the same Chief rules as the paper desk (daily closes,
 no fees/slippage/taxes/dividends, News neutral, exits on daily closes
-only — full method in the `backtest.py` header). Each of AAPL, MSFT,
+only, full method in the `backtest.py` header). Each of AAPL, MSFT,
 and NVDA started with $10,000 paper:
 
 | Strategy | Final value | Return | Trades |
 | --- | ---: | ---: | ---: |
 | Grok Desk | $30,042.55 | **+0.14%** | 8 (4 wins) |
-| Buy-and-hold | $34,200.15 | **+14.00%** | — |
+| Buy-and-hold | $34,200.15 | **+14.00%** |, |
 
 The desk did not beat buy-and-hold in that window; it sat out most of
 the move. Paper positions since then have also stopped out, and the
 book has spent long stretches in cash with no BUY signal. That is the
-record — do not read this repo as evidence of a profitable system.
+record, do not read this repo as evidence of a profitable system.
 Backtests and paper runs are not profits.
 
 ## Reproduce it
@@ -166,4 +166,4 @@ negotiable. Good first issues are labelled in the issue tracker.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

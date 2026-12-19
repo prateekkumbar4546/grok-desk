@@ -1,4 +1,4 @@
-"""Historical backtest for Grok Desk — same rules as the live desk, no lookahead.
+"""Historical backtest for Grok Desk, same rules as the live desk, no lookahead.
 
 Method (read before trusting any number):
 - Data: Yahoo daily closes/volumes, 6 months, per ticker.
@@ -109,19 +109,19 @@ def main():
         json.dump(data, f, indent=2)
     lines = [f"# Grok Desk backtest ({data['run_at']})", "",
              data["method"], "",
-             f"Combined desk: ${data['combined']['desk_final']:,.2f} "
+             f"Combined desk: ${data['combined']['desk_final']:.2f} "
              f"({data['combined']['desk_return_pct']:+.2f}%) on $30,000 paper "
              f"({data['combined']['total_trades']} trades, {data['combined']['total_wins']} wins)",
-             f"Combined buy-and-hold: ${data['combined']['buy_hold_final']:,.2f} "
+             f"Combined buy-and-hold: ${data['combined']['buy_hold_final']:.2f} "
              f"({data['combined']['buy_hold_return_pct']:+.2f}%)", ""]
     for r in results:
         lines.append(f"## {r['ticker']} ({r['window']}, {r['source']})")
-        lines.append(f"Desk: ${r['final_cash']:,.2f} ({r['return_pct']:+.2f}%), "
+        lines.append(f"Desk: ${r['final_cash']:.2f} ({r['return_pct']:+.2f}%), "
                      f"{r['trade_count']} trades, {r['wins']} wins, decisions {r['decisions']}")
-        lines.append(f"Buy-and-hold: ${r['buy_hold_final']:,.2f} ({r['buy_hold_return_pct']:+.2f}%)")
+        lines.append(f"Buy-and-hold: ${r['buy_hold_final']:.2f} ({r['buy_hold_return_pct']:+.2f}%)")
         for t in r["trades"]:
             lines.append(f"- {t['entry_date']} ${t['entry']} x{t['shares']} -> "
-                         f"{t['exit_date']} ${t['exit_price']} ({t['exit_reason']}) = ${t['pnl']:+,.2f}")
+                         f"{t['exit_date']} ${t['exit_price']} ({t['exit_reason']}) = ${t['pnl']:+.2f}")
         lines.append("")
     with open(os.path.join(out, "backtest.md"), "w") as f:
         f.write("\n".join(lines))

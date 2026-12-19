@@ -1,4 +1,4 @@
-"""Market data for Grok Desk — paper only.
+"""Market data for Grok Desk, paper only.
 
 Free sources first: Yahoo Finance chart API (no key), then Stooq daily
 CSV (no key). Stooq currently returns a JS bot-check page to plain
