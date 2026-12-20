@@ -1,9 +1,13 @@
 """Tests for Grok Desk. Run: python3 -m pytest tests/  (or python3 tests/test_desk.py)"""
 import os
 import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import run
 from desk import agents
 from desk.market import fetch_daily, indicators, place_live_order
 from desk.portfolio import PaperPortfolio
@@ -85,6 +89,19 @@ def test_demo_floor_runs_and_stays_paper():
     assert data["mode"].startswith("PAPER ONLY")
     assert data["portfolio"]["total_value"] > 0
     assert all(r["source"] == "demo" for r in data["results"])
+
+
+def test_floor_refuses_to_start_when_halt_file_exists():
+    with TemporaryDirectory() as root:
+        script = Path(root) / "run.py"
+        (script.parent / "HALT").touch()
+        with patch.object(run, "__file__", str(script)):
+            try:
+                run_floor(["AAPL"], 10000, use_demo=True)
+            except SystemExit as exc:
+                assert "HALT file present, desk stopped" in str(exc)
+            else:
+                raise AssertionError("the paper desk started despite the HALT file")
 
 
 def test_fetch_demo_is_deterministic():
