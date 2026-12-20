@@ -116,6 +116,17 @@ book has spent long stretches in cash with no BUY signal. That is the
 record, do not read this repo as evidence of a profitable system.
 Backtests and paper runs are not profits.
 
+Paper book update, 2026-12-20: the tracked paper book stands at
+$9,829.23, all cash, no open positions, -1.71% since the $10,000
+start on 2026-11-04. Both paper positions taken since then stopped
+out (MSFT on 2026-11-11, AAPL on 2026-12-15), and the desk has issued
+no BUY since. A re-run on 2026-12-20 against the latest available
+closes (2026-12-18, Yahoo Finance; 2026-12-19/20 are a weekend)
+reproduced the same decisions: AAPL SKIP ($337.76), MSFT SKIP
+($452.15), NVDA WAIT ($141.22). Sitting in cash while the benchmark
+rises is the desk's documented failure mode, and the scoreboard above
+is not improved by it.
+
 ## Reproduce it
 
 ```bash
