@@ -94,6 +94,11 @@ after the fact.
 - Risk 1% of capital per trade; 5% stop; 10% target
 - Maximum 25% of capital in one name; maximum 3 open positions
 - 2% paper day-loss halt; Skeptic veto forces SKIP
+- Every run writes a risk report (in `decisions.json`, `desk_log.md`,
+  and the dashboard): exposure and cash share, each position's weight
+  and distance to its stop/target, the paper loss if every stop is hit
+  from current marks, and any breach of the 25% / 3-position / stop
+  limits
 - `HALT` file stops the desk before a run starts
 - No live orders, ever: `place_live_order()` always raises
 
@@ -130,7 +135,7 @@ is not improved by it.
 ## Reproduce it
 
 ```bash
-python3 tests/test_desk.py        # 8 tests, offline, incl. live-order guard
+python3 tests/test_desk.py        # 14 tests, offline, incl. live-order guard
 python3 examples/demo.py          # deterministic offline demo above
 python3 run.py --tickers AAPL,MSFT --capital 10000 --demo
 python3 backtest.py               # needs live daily prices; window moves with the data

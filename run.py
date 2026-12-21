@@ -56,7 +56,8 @@ def run_floor(tickers, capital, use_demo=False, headlines=None):
     return {"run_at": datetime.now().isoformat(timespec="seconds"),
             "mode": "PAPER ONLY, no real money, no broker orders",
             "capital": capital, "results": results,
-            "portfolio": mtm, "trades": portfolio.trades}
+            "portfolio": mtm, "risk": portfolio.risk_report(prices),
+            "trades": portfolio.trades}
 
 
 def write_outputs(out_dir, data):
@@ -67,6 +68,29 @@ def write_outputs(out_dir, data):
              f"Mode: {data['mode']}", f"Starting paper capital: ${data['capital']:.2f}",
              f"Paper portfolio now: ${data['portfolio']['total_value']:.2f} "
              f"({data['portfolio']['pnl']:+.2f}, {data['portfolio']['pnl_pct']:+.2f}%)", ""]
+    risk = data.get("risk") or {}
+    if risk:
+        lines += ["## Risk report (paper book)", "",
+                  f"- Exposure: ${risk['invested']:.2f} invested "
+                  f"({risk['exposure_pct']:.1f}% of book), "
+                  f"cash {risk['cash_pct']:.1f}%, "
+                  f"{risk['open_positions']} open position(s), "
+                  f"largest {risk['largest_weight_pct']:.1f}% of book",
+                  f"- Paper loss if every stop is hit from current marks: "
+                  f"${risk['risk_to_stops']:.2f} "
+                  f"({risk['risk_to_stops_pct']:.2f}% of book)"]
+        for t, d in sorted(risk["positions"].items()):
+            lines.append(f"- {t}: {d['shares']} sh, weight "
+                         f"{d['weight_pct']:.1f}%, stop ${d['stop']} "
+                         f"({d['stop_distance_pct']}% away), target "
+                         f"${d['target']} ({d['target_distance_pct']}% away), "
+                         f"risk to stop ${d['risk_to_stop']:.2f}")
+        for b in risk["breaches"]:
+            lines.append(f"- LIMIT BREACH: {b}")
+        if not risk["breaches"]:
+            lines.append("- No limit breaches (25% single-name cap, "
+                         "3 positions, stops).")
+        lines.append("")
     for r in data["results"]:
         lines.append(f"## {r['ticker']}, data: {r['source']}, last {r['indicators']['last_date']} @ ${r['indicators']['last']}")
         for m in r["floor"]:
@@ -95,7 +119,13 @@ def write_outputs(out_dir, data):
             f"<body><h1>6 bots · 1 chat · 1 floor, PAPER ONLY</h1>"
             f"<p>No real money. No broker orders. Run: {html.escape(data['run_at'])}</p>"
             f"<p>Paper portfolio: ${data['portfolio']['total_value']:.2f} "
-            f"({data['portfolio']['pnl']:+.2f})</p>{cards}</body></html>")
+            f"({data['portfolio']['pnl']:+.2f})</p>"
+            f"<p>Risk: {risk.get('exposure_pct', 0):.1f}% invested, "
+            f"cash {risk.get('cash_pct', 0):.1f}%, paper loss if every "
+            f"stop is hit ${risk.get('risk_to_stops', 0):.2f} "
+            f"({risk.get('risk_to_stops_pct', 0):.2f}% of book), "
+            f"{len(risk.get('breaches', []))} limit breach(es).</p>"
+            f"{cards}</body></html>")
     with open(os.path.join(out_dir, "dashboard.html"), "w") as f:
         f.write(dash)
     return out_dir

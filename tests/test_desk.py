@@ -104,6 +104,62 @@ def test_floor_refuses_to_start_when_halt_file_exists():
                 raise AssertionError("the paper desk started despite the HALT file")
 
 
+def test_portfolio_accounting_rejects_unaffordable_buy():
+    pf = PaperPortfolio(1000)
+    assert pf.buy("X", 20, 100.0, 95.0, 110.0) is False  # 2000 > cash
+    assert pf.buy("X", 0, 100.0, 95.0, 110.0) is False
+    assert pf.cash == 1000 and pf.positions == {} and pf.trades == []
+    assert pf.buy("X", 5, 100.0, 95.0, 110.0) is True
+    assert pf.cash == 500
+    mtm = pf.mark_to_market({"X": 120.0})
+    assert mtm["total_value"] == 1100.0 and mtm["pnl"] == 100.0
+    assert mtm["positions"]["X"]["pnl"] == 100.0
+    # A missing price marks at entry, it does not invent a move.
+    assert pf.mark_to_market({})["total_value"] == 1000.0
+
+
+def test_risk_report_math_and_limits():
+    pf = PaperPortfolio(10000)
+    assert pf.buy("AAA", 10, 200.0, 190.0, 220.0) is True   # 2000 in
+    assert pf.buy("BBB", 10, 100.0, 95.0, 110.0) is True    # 1000 in
+    risk = pf.risk_report({"AAA": 210.0, "BBB": 100.0})
+    # Book: 7000 cash + 2100 + 1000 = 10100.
+    assert risk["total_value"] == 10100.0
+    assert risk["invested"] == 3100.0 and risk["open_positions"] == 2
+    assert risk["exposure_pct"] == round(3100 / 10100 * 100, 2)
+    assert risk["cash_pct"] == round(7000 / 10100 * 100, 2)
+    aaa = risk["positions"]["AAA"]
+    assert aaa["weight_pct"] == round(2100 / 10100 * 100, 2)
+    assert aaa["risk_to_stop"] == 200.0  # 10 sh x (210 - 190)
+    assert aaa["stop_distance_pct"] == round(20 / 210 * 100, 2)
+    assert aaa["target_distance_pct"] == round(10 / 210 * 100, 2)
+    assert risk["risk_to_stops"] == 250.0  # 200 + 10 x (100 - 95)
+    assert risk["largest_weight_pct"] == aaa["weight_pct"]
+    assert risk["breaches"] == []
+
+
+def test_risk_report_flags_breaches_and_empty_book():
+    empty = PaperPortfolio(10000).risk_report({})
+    assert empty["exposure_pct"] == 0.0 and empty["cash_pct"] == 100.0
+    assert empty["risk_to_stops"] == 0.0 and empty["breaches"] == []
+
+    pf = PaperPortfolio(10000)
+    assert pf.buy("BIG", 40, 100.0, 95.0, 110.0) is True  # 40% of book
+    risk = pf.risk_report({"BIG": 90.0})  # below the 95 stop
+    assert risk["positions"]["BIG"]["stop_breached"] is True
+    assert risk["positions"]["BIG"]["risk_to_stop"] == 0.0  # already past it
+    text = " ".join(risk["breaches"])
+    assert "single-name cap" in text and "paper stop" in text
+
+
+def test_demo_floor_includes_risk_report():
+    data = run_floor(["AAPL", "MSFT"], 10000, use_demo=True)
+    risk = data["risk"]
+    assert risk["total_value"] == data["portfolio"]["total_value"]
+    assert 0.0 <= risk["exposure_pct"] <= 100.0
+    assert abs(risk["exposure_pct"] + risk["cash_pct"] - 100.0) < 0.05
+
+
 def test_fetch_demo_is_deterministic():
     a, _ = fetch_daily("AAPL", use_demo=True)
     b, _ = fetch_daily("AAPL", use_demo=True)
