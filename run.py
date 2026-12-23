@@ -1,5 +1,13 @@
 """Run the desk: python3 run.py --tickers AAPL,MSFT,NVDA --capital 10000 [--demo]
 
+Tickers and capital can also come from a JSON config file, for example
+{"tickers": ["AAPL", "MSFT"], "capital": 10000}:
+
+    python3 run.py --config examples/config.json --demo
+
+CLI flags override values from the config file. An invalid config file
+fails with a clear error message, not a traceback.
+
 Outputs (under runs/<timestamp>/):
   decisions.json, full auditable record
   desk_log.md   , the 6-bot chat transcript + decisions
@@ -13,6 +21,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import os
 import sys
 from datetime import datetime
@@ -131,14 +140,133 @@ def write_outputs(out_dir, data):
     return out_dir
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--tickers", default="AAPL,MSFT,NVDA")
-    ap.add_argument("--capital", type=float, default=10000)
+DEFAULT_TICKERS = ["AAPL", "MSFT", "NVDA"]
+DEFAULT_CAPITAL = 10000.0
+CONFIG_KEYS = {"tickers", "capital"}
+
+
+class ConfigError(ValueError):
+    """Raised when a config file cannot be read or fails validation."""
+
+
+def _normalize_tickers(tickers, source):
+    normalized = []
+    for ticker in tickers:
+        if not isinstance(ticker, str) or not ticker.strip():
+            raise ConfigError(
+                f"{source}: every ticker must be a non-empty string, "
+                f"got {ticker!r}")
+        symbol = ticker.strip().upper()
+        if symbol not in normalized:
+            normalized.append(symbol)
+    if not normalized:
+        raise ConfigError(f"{source}: at least one ticker is required")
+    return normalized
+
+
+def _validate_capital(capital, source):
+    if isinstance(capital, bool) or not isinstance(capital, (int, float)):
+        raise ConfigError(
+            f"{source}: capital must be a number, got {capital!r}")
+    capital = float(capital)
+    if not math.isfinite(capital) or capital <= 0:
+        raise ConfigError(
+            f"{source}: capital must be a positive number, got {capital!r}")
+    return capital
+
+
+def load_config(path):
+    """Read and validate a JSON config file.
+
+    Expected shape: {"tickers": ["AAPL", "MSFT"], "capital": 10000}.
+    Either key may be omitted. Returns a dict with normalized values for
+    the keys present. Raises ConfigError with a clear message on any
+    problem, so callers can report it without a traceback.
+    """
+    try:
+        with open(path) as f:
+            raw = f.read()
+    except FileNotFoundError:
+        raise ConfigError(f"config file not found: {path}") from None
+    except OSError as exc:
+        raise ConfigError(f"could not read config file {path}: {exc}") from None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ConfigError(
+            f"invalid JSON in config file {path}: {exc.msg} "
+            f"(line {exc.lineno}, column {exc.colno})") from None
+    if not isinstance(data, dict):
+        raise ConfigError(
+            f"config file {path}: top level must be a JSON object like "
+            f'{{"tickers": ["AAPL"], "capital": 10000}}, '
+            f"got {type(data).__name__}")
+    unknown = sorted(set(data) - CONFIG_KEYS)
+    if unknown:
+        raise ConfigError(
+            f"config file {path}: unknown key(s) {', '.join(unknown)}; "
+            f"only 'tickers' and 'capital' are supported")
+    config = {}
+    if "tickers" in data:
+        if not isinstance(data["tickers"], list):
+            raise ConfigError(
+                f"config file {path}: tickers must be a list of strings "
+                f'like ["AAPL", "MSFT"], got {data["tickers"]!r}')
+        config["tickers"] = _normalize_tickers(
+            data["tickers"], f"config file {path}")
+    if "capital" in data:
+        config["capital"] = _validate_capital(
+            data["capital"], f"config file {path}")
+    return config
+
+
+def parse_args(argv=None):
+    """Parse CLI flags, layering them over an optional config file.
+
+    Precedence, highest first: CLI flags, config file values, built-in
+    defaults. Returns a namespace with tickers (list), capital (float),
+    demo (bool), and config (path or None). Raises ConfigError for an
+    invalid config file.
+    """
+    ap = argparse.ArgumentParser(
+        description="Grok Desk: paper-only multi-agent trading desk")
+    ap.add_argument("--config", metavar="PATH",
+                    help='JSON config file, for example '
+                         '{"tickers": ["AAPL", "MSFT"], "capital": 10000}')
+    ap.add_argument("--tickers",
+                    help="Comma-separated tickers, overrides the config file")
+    ap.add_argument("--capital", type=float,
+                    help="Starting paper capital, overrides the config file")
     ap.add_argument("--demo", action="store_true", help="Force labelled demo data")
-    args = ap.parse_args()
-    tickers = [t.strip().upper() for t in args.tickers.split(",") if t.strip()]
-    data = run_floor(tickers, args.capital, use_demo=args.demo)
+    args = ap.parse_args(argv)
+
+    config = load_config(args.config) if args.config else {}
+    if args.tickers is not None:
+        try:
+            pieces = [t for t in args.tickers.split(",") if t.strip()]
+            tickers = _normalize_tickers(pieces, "--tickers")
+        except ConfigError as exc:
+            ap.error(str(exc))
+    else:
+        tickers = config.get("tickers", list(DEFAULT_TICKERS))
+    if args.capital is not None:
+        try:
+            capital = _validate_capital(args.capital, "--capital")
+        except ConfigError as exc:
+            ap.error(str(exc))
+    else:
+        capital = config.get("capital", DEFAULT_CAPITAL)
+    return argparse.Namespace(tickers=tickers, capital=capital,
+                              demo=args.demo, config=args.config)
+
+
+def main(argv=None):
+    try:
+        args = parse_args(argv)
+    except ConfigError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    data = run_floor(args.tickers, args.capital, use_demo=args.demo)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out = write_outputs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", stamp), data)
     print(f"Floor done. Paper value: ${data['portfolio']['total_value']:.2f} "
@@ -146,7 +274,8 @@ def main():
     for r in data["results"]:
         print(f"  {r['ticker']}: {r['chief']['decision']} (data: {r['source']})")
     print("PAPER ONLY, nothing was bought with real money.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

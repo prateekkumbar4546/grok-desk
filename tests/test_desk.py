@@ -1,6 +1,9 @@
 """Tests for Grok Desk. Run: python3 -m pytest tests/  (or python3 tests/test_desk.py)"""
+import io
+import json
 import os
 import sys
+from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -11,7 +14,7 @@ import run
 from desk import agents
 from desk.market import fetch_daily, indicators, place_live_order
 from desk.portfolio import PaperPortfolio
-from run import run_floor
+from run import ConfigError, load_config, parse_args, run_floor
 
 IND = {"last": 150.0, "prev": 148.0, "sma20": 140.0, "sma50": 130.0,
        "rsi14": 55.0, "vol_ratio": 3.4, "ret5_pct": 6.0, "last_date": "2026-11-03"}
@@ -164,6 +167,114 @@ def test_fetch_demo_is_deterministic():
     a, _ = fetch_daily("AAPL", use_demo=True)
     b, _ = fetch_daily("AAPL", use_demo=True)
     assert a == b and len(a) == 120
+
+
+def _write_config(root, content):
+    path = Path(root) / "config.json"
+    path.write_text(content if isinstance(content, str) else json.dumps(content))
+    return str(path)
+
+
+def test_config_file_provides_tickers_and_capital():
+    with TemporaryDirectory() as root:
+        path = _write_config(root, {"tickers": ["aapl", " msft "], "capital": 5000})
+        assert load_config(path) == {"tickers": ["AAPL", "MSFT"], "capital": 5000.0}
+        args = parse_args(["--config", path, "--demo"])
+        assert args.tickers == ["AAPL", "MSFT"]
+        assert args.capital == 5000.0
+        assert args.demo is True
+
+
+def test_cli_flags_override_config_file():
+    with TemporaryDirectory() as root:
+        path = _write_config(root, {"tickers": ["AAPL", "MSFT"], "capital": 5000})
+        both = parse_args(["--config", path, "--tickers", "nvda,tsla",
+                           "--capital", "2500"])
+        assert both.tickers == ["NVDA", "TSLA"]
+        assert both.capital == 2500.0
+        # A flag that is not given leaves the config value in place.
+        partial = parse_args(["--config", path, "--capital", "2500"])
+        assert partial.tickers == ["AAPL", "MSFT"]
+        assert partial.capital == 2500.0
+        partial = parse_args(["--config", path, "--tickers", "NVDA"])
+        assert partial.tickers == ["NVDA"]
+        assert partial.capital == 5000.0
+
+
+def test_defaults_apply_without_config_or_flags():
+    args = parse_args([])
+    assert args.tickers == ["AAPL", "MSFT", "NVDA"]
+    assert args.capital == 10000.0
+    assert args.demo is False
+    with TemporaryDirectory() as root:
+        # A config may set only one key; the other falls back to default.
+        path = _write_config(root, {"capital": 7500})
+        args = parse_args(["--config", path])
+        assert args.tickers == ["AAPL", "MSFT", "NVDA"]
+        assert args.capital == 7500.0
+
+
+def test_example_config_is_valid():
+    path = os.path.join(os.path.dirname(__file__), "..", "examples", "config.json")
+    assert load_config(path) == {"tickers": ["AAPL", "MSFT", "NVDA"],
+                                 "capital": 10000.0}
+    args = parse_args(["--config", path, "--demo"])
+    assert args.tickers == ["AAPL", "MSFT", "NVDA"] and args.demo is True
+
+
+def test_invalid_config_fails_with_clear_error():
+    bad_configs = [
+        ("{not json", "invalid JSON"),
+        (["AAPL"], "top level must be a JSON object"),
+        ({"tickers": "AAPL,MSFT"}, "tickers must be a list"),
+        ({"tickers": []}, "at least one ticker"),
+        ({"tickers": ["AAPL", ""]}, "non-empty string"),
+        ({"tickers": [42]}, "non-empty string"),
+        ({"capital": "10000"}, "capital must be a number"),
+        ({"capital": True}, "capital must be a number"),
+        ({"capital": 0}, "capital must be a positive number"),
+        ({"capital": -500}, "capital must be a positive number"),
+        ({"ticker": ["AAPL"]}, "unknown key"),
+    ]
+    with TemporaryDirectory() as root:
+        for content, expected in bad_configs:
+            path = _write_config(root, content)
+            try:
+                load_config(path)
+            except ConfigError as exc:
+                assert expected in str(exc), (content, exc)
+            else:
+                raise AssertionError(f"invalid config accepted: {content!r}")
+        try:
+            load_config(str(Path(root) / "missing.json"))
+        except ConfigError as exc:
+            assert "config file not found" in str(exc)
+        else:
+            raise AssertionError("missing config file accepted")
+
+
+def test_invalid_config_main_reports_error_without_traceback():
+    with TemporaryDirectory() as root:
+        path = _write_config(root, "{not json")
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            code = run.main(["--config", path, "--demo"])
+        assert code == 2
+        assert stderr.getvalue().startswith("Error: invalid JSON")
+        assert "Traceback" not in stderr.getvalue()
+
+
+def test_invalid_cli_values_fail_without_traceback():
+    for argv in (["--capital", "0"], ["--capital", "-5"], ["--tickers", " ,"]):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            try:
+                parse_args(argv)
+            except SystemExit as exc:
+                assert exc.code == 2
+            else:
+                raise AssertionError(f"invalid CLI values accepted: {argv}")
+        assert "Traceback" not in stderr.getvalue()
 
 
 if __name__ == "__main__":

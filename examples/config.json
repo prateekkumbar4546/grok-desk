@@ -1,0 +1,8 @@
+{
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "NVDA"
+  ],
+  "capital": 10000
+}

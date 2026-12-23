@@ -30,7 +30,21 @@ To run the full desk (writes `decisions.json`, `desk_log.md`, and
 ```bash
 python3 run.py --tickers AAPL,MSFT --capital 10000 --demo   # offline, deterministic
 python3 run.py --tickers AAPL,MSFT,NVDA --capital 10000     # live daily prices
+python3 run.py --config examples/config.json --demo         # settings from a file
 ```
+
+Tickers and capital can live in a JSON config file instead of flags
+(see `examples/config.json`):
+
+```json
+{"tickers": ["AAPL", "MSFT", "NVDA"], "capital": 10000}
+```
+
+Either key may be omitted and falls back to the default. CLI flags
+override the file, so `--config examples/config.json --capital 5000`
+keeps the file's tickers and uses 5000 paper capital. An invalid config
+file (missing, malformed JSON, wrong types, unknown keys) fails with a
+clear error message and a non-zero exit code, not a traceback.
 
 Live runs use Yahoo Finance daily prices (free, no key), Stooq as
 backup, and clearly labelled demo data if both are unreachable. Every
@@ -135,7 +149,7 @@ is not improved by it.
 ## Reproduce it
 
 ```bash
-python3 tests/test_desk.py        # 14 tests, offline, incl. live-order guard
+python3 tests/test_desk.py        # 21 tests, offline, incl. live-order guard
 python3 examples/demo.py          # deterministic offline demo above
 python3 run.py --tickers AAPL,MSFT --capital 10000 --demo
 python3 backtest.py               # needs live daily prices; window moves with the data
@@ -169,7 +183,6 @@ fully deterministic offline.
 - Fees/slippage modelling in the backtest, still on daily closes
 - Optional user-supplied headlines file for the News agent
 - Equity-curve chart in the run dashboard
-- Config file for tickers/capital instead of CLI flags only
 
 Live trading is not on the roadmap.
 
