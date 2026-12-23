@@ -193,6 +193,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR, and
 The paper-only boundary and the honest-scoreboard rule are not
 negotiable. Good first issues are labelled in the issue tracker.
 
+## Citation
+
+If you use this software, please cite it:
+
+```bibtex
+@software{grokdesk2026,
+  author = {Kumbar, Prateek Kumar},
+  title = {Grok Desk: paper-only multi-agent trading desk},
+  version = {0.1.0},
+  year = {2026},
+  url = {https://github.com/prateekkumbar4546/grok-desk}
+}
+```
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Grok Desk: paper-only multi-agent trading desk"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Kumbar
+    given-names: Prateek Kumar
+abstract: "A paper-only, rule-based trading desk where each agent prints its reasoning before any decision and the published scoreboard is reported honestly against buy-and-hold."
+version: 0.1.0
+repository-code: "https://github.com/prateekkumbar4546/grok-desk"
+url: "https://github.com/prateekkumbar4546/grok-desk"
+license: MIT
