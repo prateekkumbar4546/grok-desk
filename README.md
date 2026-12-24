@@ -17,7 +17,7 @@ money can move through this code. Not financial advice.
 Requires Python 3.10+. The offline demo needs no network and no key:
 
 ```bash
-git clone <this-repo-url> grok-desk
+git clone https://github.com/prateekkumbar4546/grok-desk.git
 cd grok-desk
 pip install -r requirements.txt
 python3 examples/demo.py
