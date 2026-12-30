@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from run import run_floor
+from run import format_scoreboard, run_floor
 
 
 def main() -> None:
@@ -45,6 +45,7 @@ def main() -> None:
         f"({portfolio['pnl']:+,.2f}, {portfolio['pnl_pct']:+.2f}%)"
     )
     print("PAPER ONLY - nothing was bought with real money.")
+    print(format_scoreboard(portfolio))
 
 
 if __name__ == "__main__":

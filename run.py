@@ -69,6 +69,18 @@ def run_floor(tickers, capital, use_demo=False, headlines=None):
             "trades": portfolio.trades}
 
 
+def format_scoreboard(portfolio):
+    """Summarise a paper book without counting open gains or losses as realised."""
+    positions = portfolio["positions"]
+    holdings = ", ".join(f"{ticker} x{p['shares']}" for ticker, p in sorted(positions.items()))
+    detail = f" ({holdings})" if holdings else ""
+    unrealised = sum(p["pnl"] for p in positions.values())
+    realised = round(portfolio["pnl"] - unrealised, 2)
+    sign = "-" if realised < 0 else ""
+    return (f"Paper scoreboard | positions {len(positions)}{detail} | "
+            f"cash ${portfolio['cash']:,.2f} | realised P/L {sign}${abs(realised):,.2f}")
+
+
 def write_outputs(out_dir, data):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "decisions.json"), "w") as f:
@@ -274,6 +286,7 @@ def main(argv=None):
     for r in data["results"]:
         print(f"  {r['ticker']}: {r['chief']['decision']} (data: {r['source']})")
     print("PAPER ONLY, nothing was bought with real money.")
+    print(format_scoreboard(data["portfolio"]))
     return 0
 
 
