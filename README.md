@@ -82,6 +82,7 @@ MSFT (data: demo) last $198.06  RSI 51.2  volume 1.11x  5d +14.06%
 
 Paper portfolio: $10,000.00 (+0.00, +0.00%)
 PAPER ONLY - nothing was bought with real money.
+Paper scoreboard | positions 1 (MSFT x10) | cash $8,019.40 | realised P/L $0.00
 ```
 
 Note the AAPL case: two bullish signals, still SKIP, because the
@@ -149,7 +150,7 @@ is not improved by it.
 ## Reproduce it
 
 ```bash
-python3 tests/test_desk.py        # 21 tests, offline, incl. live-order guard
+python3 tests/test_desk.py        # 24 tests, offline, incl. live-order guard
 python3 examples/demo.py          # deterministic offline demo above
 python3 run.py --tickers AAPL,MSFT --capital 10000 --demo
 python3 backtest.py               # needs live daily prices; window moves with the data

@@ -3,7 +3,7 @@ import io
 import json
 import os
 import sys
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -14,6 +14,7 @@ import run
 from desk import agents
 from desk.market import fetch_daily, indicators, place_live_order
 from desk.portfolio import PaperPortfolio
+from examples import demo
 from run import ConfigError, load_config, parse_args, run_floor
 
 IND = {"last": 150.0, "prev": 148.0, "sma20": 140.0, "sma50": 130.0,
@@ -92,6 +93,34 @@ def test_demo_floor_runs_and_stays_paper():
     assert data["mode"].startswith("PAPER ONLY")
     assert data["portfolio"]["total_value"] > 0
     assert all(r["source"] == "demo" for r in data["results"])
+
+
+def test_demo_ends_with_paper_scoreboard():
+    stdout = io.StringIO()
+    with redirect_stdout(stdout):
+        demo.main()
+    assert stdout.getvalue().splitlines()[-1] == (
+        "Paper scoreboard | positions 1 (MSFT x10) | cash $8,019.40 | realised P/L $0.00"
+    )
+
+
+def test_cli_ends_with_scoreboard_even_when_all_cash():
+    stdout = io.StringIO()
+    with patch.object(run, "write_outputs", return_value="out"), redirect_stdout(stdout):
+        assert run.main(["--tickers", "AAPL", "--capital", "1500", "--demo"]) == 0
+    assert stdout.getvalue().splitlines()[-1] == (
+        "Paper scoreboard | positions 0 | cash $1,500.00 | realised P/L $0.00"
+    )
+
+
+def test_scoreboard_excludes_open_position_gains_and_losses():
+    portfolio = {"cash": 7000, "pnl": 35, "positions": {
+        "AAA": {"shares": 10, "pnl": 50},
+        "BBB": {"shares": 5, "pnl": -10},
+    }}
+    assert run.format_scoreboard(portfolio) == (
+        "Paper scoreboard | positions 2 (AAA x10, BBB x5) | cash $7,000.00 | realised P/L -$5.00"
+    )
 
 
 def test_floor_refuses_to_start_when_halt_file_exists():
