@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: Kumbar
     given-names: Prateek Kumar
+    orcid: "https://orcid.org/0009-0004-3194-6672"
 abstract: "A paper-only, rule-based trading desk where each agent prints its reasoning before any decision and the published scoreboard is reported honestly against buy-and-hold."
 version: 0.1.0
 repository-code: "https://github.com/prateekkumbar4546/grok-desk"
